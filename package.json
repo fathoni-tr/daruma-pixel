@@ -1,0 +1,87 @@
+{
+  "name": "daruma-pixel",
+  "version": "0.1.0",
+  "description": "A pixel daruma that hops along your website: costumes, tricks, a Christmas theme with snow, React and Svelte wrappers, and an animated SVG for your GitHub profile.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "daruma-pixel": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react/index.d.ts",
+      "default": "./dist/react/index.js"
+    },
+    "./svelte": {
+      "types": "./dist/svelte/index.d.ts",
+      "svelte": "./dist/svelte/index.js",
+      "default": "./dist/svelte/index.js"
+    },
+    "./svg": {
+      "types": "./dist/svg.d.ts",
+      "default": "./dist/svg.js"
+    }
+  },
+  "files": [
+    "dist/**"
+  ],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fathoni-tr/daruma-pixel.git"
+  },
+  "homepage": "https://github.com/fathoni-tr/daruma-pixel#readme",
+  "bugs": "https://github.com/fathoni-tr/daruma-pixel/issues",
+  "license": "MIT",
+  "author": "fathoni-tr",
+  "keywords": [
+    "daruma",
+    "pixel-art",
+    "mascot",
+    "animation",
+    "svg",
+    "github-profile",
+    "christmas",
+    "snow",
+    "react",
+    "svelte"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"tests/*.test.ts\"",
+    "test:browser": "node tests/browser.mjs",
+    "dev": "node scripts/dev.js",
+    "portraits": "node scripts/portraits.js",
+    "prepublishOnly": "pnpm check && pnpm test && pnpm build"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "svelte": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "esbuild": "^0.28.0",
+    "react": "^19.0.0",
+    "svelte": "^5.57.2",
+    "typescript": "^5.8.0"
+  },
+  "packageManager": "pnpm@9.15.9"
+}

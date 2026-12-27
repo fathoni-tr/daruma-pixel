@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Playground for daruma-pixel, a pixel daruma that hops along your website.">
+<title>daruma-pixel playground</title>
+<style>
+  @font-face { font-family: 'Source Serif 4'; font-weight: 400; font-display: swap; src: url('fonts/source-serif-400.woff2') format('woff2'); }
+  @font-face { font-family: 'Source Serif 4'; font-weight: 600; font-display: swap; src: url('fonts/source-serif-600.woff2') format('woff2'); }
+  :root { color-scheme: dark; --bg: #141412; --dot: #6a6a68; --muted: #a3a39e; --text: #e8e6df; --red: #f2555a; --pad: clamp(20px, 4.3vw, 80px); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none; }
+  /* The page fills the window, and the world of the daruma is its lower edge. */
+  body { display: flex; flex-direction: column; min-height: 100dvh; margin: 0; background: var(--bg); color: var(--text); font: 14px/21px 'Source Serif 4', Georgia, serif; -webkit-font-smoothing: antialiased; }
+  main { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 24px clamp(28px, 4.5vw, 72px); width: 100%; max-width: 1240px; margin: 0 auto; padding: clamp(18px, 5vh, 60px) var(--pad) 8px; }
+  #stage { position: sticky; bottom: 0; margin-top: auto; background: linear-gradient(transparent, var(--bg) 25%); color: var(--dot); pointer-events: none; }
+
+  h1 { margin: 0; font-size: clamp(2rem, 3.6vw, 2.75rem); line-height: 1; font-weight: 600; letter-spacing: -0.025em; }
+  .about { max-width: 38ch; margin: 10px 0 0; color: var(--muted); text-wrap: pretty; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  button:active { translate: 0 1px; }
+  :focus-visible, input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 4px; border-radius: 2px; }
+  .icon { flex: none; width: 16px; height: 16px; fill: currentColor; }
+
+  code { font: 13px/19px ui-monospace, 'Cascadia Code', Consolas, monospace; }
+  .line { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .install { margin-top: 16px; padding: 3px 0; border-block: 1px dotted var(--dot); }
+  .install code::before { content: '$ '; color: var(--red); }
+  .copy { display: grid; place-items: center; flex: none; width: 32px; height: 32px; color: var(--muted); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  .tabs button, #moves button { min-height: 32px; color: var(--muted); }
+  .tabs button[aria-pressed=true] { color: var(--text); text-decoration: underline 2px var(--red); text-underline-offset: 6px; }
+  .code { margin-top: 8px; }
+  pre { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  fieldset { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: start; margin: 0; padding: 2px 0; border: 0; min-width: 0; }
+  legend { float: left; padding: 0; font-weight: 600; line-height: 26px; }
+  fieldset > div { display: flex; flex-wrap: wrap; gap: 0 16px; min-width: 0; }
+  .pick { position: relative; display: inline-flex; align-items: center; min-height: 26px; color: var(--muted); cursor: pointer; }
+  .pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .pick span { display: inline-flex; align-items: center; gap: 5px; }
+  .pick .icon { color: var(--dot); transition: color 160ms; }
+  .pick input:checked + span { color: var(--text); }
+  .pick input:checked + span .icon { color: var(--red); }
+  .slide { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; color: var(--muted); }
+  .slide .icon { color: var(--dot); }
+  .slide input { width: 72px; height: 14px; margin: 0 0 0 3px; accent-color: var(--red); }
+  #parts { display: flex; flex-wrap: wrap; gap: 0 16px; }
+  #parts[inert] > * { opacity: 0.35; }
+
+  /* Small darumas to choose from. The chosen one stands on a piece of road. */
+  #skins > div { gap: 2px 8px; }
+  #costumes > div { gap: 2px 4px; }
+  .doll span { flex-direction: column; gap: 3px; font-size: 12px; line-height: 15px; }
+  /* --unit is a whole number of screen pixels, so the minis stay sharp. */
+  .doll span > svg { display: block; width: calc(var(--w) * var(--unit)); height: calc(var(--h) * var(--unit)); transition: translate 200ms cubic-bezier(0.2, 0, 0, 1); }
+  .doll i { width: 100%; height: 4px; background: radial-gradient(circle, var(--text) 1.3px, transparent 1.6px) center / 6px 4px repeat-x; opacity: 0; }
+  .doll input:checked + span i { opacity: 1; }
+  .doll span { min-width: 34px; }
+  #moves button { min-height: 26px; }
+  fieldset > #moves { gap: 0 12px; }
+  @media (hover: hover) { button:hover, .pick:hover, #moves button:hover { color: var(--red); } .doll:hover span > svg { translate: 0 -2px; } }
+  .note { margin: 0 0 2px 72px; font-size: 13px; line-height: 18px; color: var(--muted); }
+
+  @media (max-width: 959px) { main { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 599px) {
+    fieldset { grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
+    .note { margin-left: 0; }
+    .pick, .slide, #moves button { min-height: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<!-- Icons: pixelarticons by Gerrit Halfmann (MIT), except hat, tree, snow and road. -->
+<svg hidden>
+  <symbol id="i-none" viewBox="0 0 24 24"><path d="M5 5h2v2H5V5zm4 4H7V7h2v2zm2 2H9V9h2v2zm2 0h-2v2H9v2H7v2H5v2h2v-2h2v-2h2v-2h2v2h2v2h2v2h2v-2h-2v-2h-2v-2h-2v-2zm2-2v2h-2V9h2zm2-2v2h-2V7h2zm0 0V5h2v2h-2z"/></symbol>
+  <symbol id="i-christmas" viewBox="0 0 24 24"><path d="M19 12v8h-7m7-8h2V8h-3m1 4H5m13-4V4h-6m6 4H6m0 0V4h6M6 8H3v4h2m0 0v8h7m0 0V4" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><path d="M15 2h2v2h4v18H3V4h4V2h2v2h6V2zM9 6H5v2h14V6H9zm-4 4v10h14V10H5zm2 2h2v2H7v-2zm6 0h-2v2h2v-2zm2 0h2v2h-2v-2zm-6 4H7v2h2v-2zm2 0h2v2h-2v-2zm6 0h-2v2h2v-2z"/></symbol>
+  <symbol id="i-inline" viewBox="0 0 24 24"><path d="M2 5h20v14H2V5zm2 2v6h16V7H4zm16 8H4v2h16v-2z"/></symbol>
+  <symbol id="i-fixed" viewBox="0 0 24 24"><path d="M21 3H7v14h14V3zm-2 12H9V5h10v10zM5 7H3v2h2V7zm-2 4h2v2H3v-2zm2 4H3v2h2v-2zm-2 4h2v2H3v-2zm6 0H7v2h2v-2zm2 0h2v2h-2v-2zm6 0h-2v2h2v-2z"/></symbol>
+  <symbol id="i-click" viewBox="0 0 24 24"><path d="M6 3h12v18H6V3zm2 2v4h3V5H8zm5 0v4h3V5h-3zm3 6H8v8h8v-8z"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 2h2v20h-2v-2H9v-2h2V6H9V4h2V2zM7 8V6h2v2H7zm0 8H3V8h4v2H5v4h2v2zm0 0v2h2v-2H7zm10-6h-2v4h2v-4zm2-2h2v8h-2V8zm0 8v2h-4v-2h4zm0-10v2h-4V6h4z"/></symbol>
+  <symbol id="i-paused" viewBox="0 0 24 24"><path d="M10 4H5v16h5V4zm9 0h-5v16h5V4z"/></symbol>
+  <symbol id="i-motion" viewBox="0 0 24 24"><path d="M10 3H8v2H6v2h2V5h2v2h2v2h-2v2H8v2H6v2H4v-2H2v2h2v2h2v-2h4v2h2v2h-2v2h2v-2h2v-2h-2v-4h2v-2h2v2h2v2h2v-2h2v-2h-2v2h-2v-2h-2V9h2V5h-4v2h-2V5h-2V3z"/></symbol>
+  <symbol id="i-size" viewBox="0 0 24 24"><path d="M21 3h-8v2h4v2h2v4h2V3zm-4 4h-2v2h-2v2h2V9h2V7zm-8 8h2v-2H9v2H7v2h2v-2zm-4-2v4h2v2H5h6v2H3v-8h2z"/></symbol>
+  <symbol id="i-position" viewBox="0 0 24 24"><path d="M15 9V7h2v2h-2zm2 6v-2h-4v-2h4V9h2v2h2v2h-2v2h-2zm0 0v2h-2v-2h2zm-6-4v2H7v2H5v-2H3v-2h2V9h2v2h4zm-4 4h2v2H7v-2zm2-8v2H7V7h2z"/></symbol>
+  <symbol id="i-speed" viewBox="0 0 24 24"><path d="M15 5H9v2H5v2H3v2H1v6h2v2h2v-2H3v-6h2V9h4V7h6V5zm8 6h-2v6h-2v2h2v-2h2v-6zm-13 2h4v4h-4v-4zm6-2h-2v2h2v-2zm2-2v2h-2V9h2zm0 0V7h2v2h-2z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M4 2h11v2H6v13H4V2zm4 4h12v16H8V6zm2 2v12h8V8h-8z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M18 6h2v2h-2V6zm-2 4V8h2v2h-2zm-2 2v-2h2v2h-2zm-2 2h2v-2h-2v2zm-2 2h2v-2h-2v2zm-2 0v2h2v-2H8zm-2-2h2v2H6v-2zm0 0H4v-2h2v2z"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 24 24"><path d="M10 2h6v2h-6zM8 4h2v2h-2zM16 4h2v2h-2zM6 6h2v2h-2zM18 6h2v2h-2zM4 8h2v2h-2zM14 8h2v2h-2zM20 8h2v2h-2zM4 10h2v2h-2zM14 10h4v2h-4zM20 10h4v2h-4zM2 12h2v2h-2zM16 12h2v2h-2zM20 12h4v2h-4zM2 14h2v2h-2zM16 14h2v2h-2zM0 16h20v2h-20zM0 18h2v2h-2zM18 18h2v2h-2zM0 20h20v2h-20z"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M10 0h4v2h-4zM8 2h2v2h-2zM14 2h2v2h-2zM6 4h2v2h-2zM16 4h2v2h-2zM4 6h6v2h-6zM14 6h6v2h-6zM6 8h2v2h-2zM16 8h2v2h-2zM4 10h2v2h-2zM18 10h2v2h-2zM2 12h8v2h-8zM14 12h8v2h-8zM4 14h2v2h-2zM18 14h2v2h-2zM2 16h2v2h-2zM20 16h2v2h-2zM0 18h24v2h-24zM10 20h4v2h-4zM10 22h4v2h-4z"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M10 0h4v2h-4zM6 2h2v2h-2zM10 2h4v2h-4zM16 2h2v2h-2zM8 4h8v2h-8zM2 6h2v2h-2zM10 6h4v2h-4zM20 6h2v2h-2zM4 8h2v2h-2zM10 8h4v2h-4zM18 8h2v2h-2zM0 10h24v2h-24zM0 12h24v2h-24zM4 14h2v2h-2zM10 14h4v2h-4zM18 14h2v2h-2zM2 16h2v2h-2zM10 16h4v2h-4zM20 16h2v2h-2zM8 18h8v2h-8zM6 20h2v2h-2zM10 20h4v2h-4zM16 20h2v2h-2zM10 22h4v2h-4z"/></symbol>
+  <symbol id="i-road" viewBox="0 0 24 24"><path d="M0 8h4v2h-4zM6 8h4v2h-4zM12 8h4v2h-4zM18 8h4v2h-4zM2 14h2v2h-2zM8 14h2v2h-2zM14 14h2v2h-2zM20 14h2v2h-2zM0 20h2v2h-2zM6 20h2v2h-2zM12 20h2v2h-2zM18 20h2v2h-2z"/></symbol>
+</svg>
+<main>
+  <section aria-label="About">
+    <h1>daruma-pixel</h1>
+    <p class="about">A small daruma for the bottom of your website. Push it over seven times and see what happens.</p>
+    <div class="line install"><code id="install">npm install daruma-pixel</code><button class="copy" data-copy="install" aria-label="Copy install command"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+    <div class="code">
+      <div class="line"><div class="tabs" id="tabs"></div><button class="copy" data-copy="code" aria-label="Copy code"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>
+      <pre tabindex="0"><code id="code"></code></pre>
+    </div>
+  </section>
+  <section aria-label="Options">
+    <fieldset>
+      <legend>Season</legend>
+      <div>
+        <label class="pick"><input type="radio" name="season" data-key="season" value=""><span><svg class="icon" aria-hidden="true"><use href="#i-none"/></svg>none</span></label>
+        <label class="pick"><input type="radio" name="season" data-key="season" value="christmas" checked><span><svg class="icon" aria-hidden="true"><use href="#i-christmas"/></svg>Christmas</span></label>
+        <label class="pick"><input type="radio" name="season" data-key="season" value="auto"><span><svg class="icon" aria-hidden="true"><use href="#i-auto"/></svg>by date</span></label>
+        <div id="parts"><label class="pick"><input type="checkbox" data-part="hat" checked><span><svg class="icon" aria-hidden="true"><use href="#i-hat"/></svg>hat</span></label>
+        <label class="pick"><input type="checkbox" data-part="trees" checked><span><svg class="icon" aria-hidden="true"><use href="#i-tree"/></svg>trees</span></label>
+        <label class="slide"><svg class="icon" aria-hidden="true"><use href="#i-snow"/></svg><span>snow</span><input type="range" data-part="snow" min="0" max="3" step="0.5" value="1"></label></div>
+      </div>
+    </fieldset>
+    <fieldset id="skins">
+      <legend>Skin</legend>
+      <div>
+        
+      </div>
+    </fieldset>
+    <fieldset id="costumes">
+      <legend>Costume</legend>
+      <div>
+        
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Scene</legend>
+      <div>
+        <label class="slide"><svg class="icon" aria-hidden="true"><use href="#i-size"/></svg><span>size</span><input type="range" data-key="size" min="36" max="168" step="12" value="96"></label>
+        <label class="slide"><svg class="icon" aria-hidden="true"><use href="#i-position"/></svg><span>position</span><input type="range" data-key="position" min="0" max="1" step="0.05" value="0.5"></label>
+        <label class="slide"><svg class="icon" aria-hidden="true"><use href="#i-speed"/></svg><span>speed</span><input type="range" data-key="speed" min="0.25" max="2" step="0.25" value="1"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Place</legend>
+      <div>
+        <label class="pick"><input type="radio" name="placement" data-key="placement" value="inline" checked><span><svg class="icon" aria-hidden="true"><use href="#i-inline"/></svg>in an element</span></label>
+        <label class="pick"><input type="radio" name="placement" data-key="placement" value="fixed"><span><svg class="icon" aria-hidden="true"><use href="#i-fixed"/></svg>over the page</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Also</legend>
+      <div>
+        <label class="pick"><input type="checkbox" data-key="road" checked><span><svg class="icon" aria-hidden="true"><use href="#i-road"/></svg>road</span></label>
+        <label class="pick"><input type="checkbox" data-key="interactive" checked><span><svg class="icon" aria-hidden="true"><use href="#i-click"/></svg>clickable</span></label>
+        <label class="pick"><input type="checkbox" data-key="sound"><span><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>sound</span></label>
+        <label class="pick"><input type="checkbox" data-key="paused"><span><svg class="icon" aria-hidden="true"><use href="#i-paused"/></svg>paused</span></label>
+        <label class="pick"><input type="checkbox" data-key="motion"><span><svg class="icon" aria-hidden="true"><use href="#i-motion"/></svg>always move</span></label>
+      </div>
+    </fieldset>
+    <p class="note" id="less" hidden>Your system asks for less motion. Turn on “always move” to see it hop.</p>
+    <fieldset>
+      <legend>Play</legend>
+      <div id="moves"></div>
+    </fieldset>
+  </section>
+</main>
+<div id="stage"></div>
+<script type="module">
+  import { createDaruma } from './build/index.js'
+  import portraits from './portraits.js'
+
+  const $ = (query) => document.querySelector(query), all = (query) => [...document.querySelectorAll(query)]
+  const usual = { season: null, skin: 'red', costume: null, size: 96, position: 0.5, road: true, placement: 'inline', speed: 1, sound: false, interactive: true, paused: false, motion: 'auto' }
+  const value = (input) => (input.type === 'checkbox' ? input.checked : input.type === 'range' ? Number(input.value) : input.value)
+  function options() {
+    const out = Object.fromEntries(all('[data-key]').filter((input) => input.type !== 'radio' || input.checked).map((input) => [input.dataset.key, value(input)]))
+    out.costume ||= null
+    out.motion = out.motion ? 'always' : 'auto'
+    // Only the parts that differ from the default are worth writing down.
+    const parts = Object.fromEntries(all('[data-part]').map((input) => [input.dataset.part, value(input)]).filter(([, v]) => v !== true && v !== 1))
+    out.season = !out.season ? null : Object.keys(parts).length ? { ...(out.season === 'auto' && { name: 'auto' }), ...parts } : out.season
+    return out
+  }
+
+  const NAMES = { astro: 'astronaut', blue: 'shades', green: 'umbrella', pink: 'cat', ninja: 'ninja', purple: 'headband', orange: 'matryoshka', mikan: 'mikan', gold: 'gold', ghost: 'ghost' }
+  const doll = (key, value, name, svg, checked) => `<label class="pick doll"><input type="radio" name="${key}" data-key="${key}" value="${value}"${checked ? ' checked' : ''}><span>${svg}<i></i>${name}</span></label>`
+  $('#skins > div').innerHTML = Object.entries(portraits.skins).map(([name, svg]) => doll('skin', name, name, svg, name === 'red')).join('')
+  $('#costumes > div').innerHTML = Object.entries(portraits.costumes).map(([name, svg]) => doll('costume', name === 'none' ? '' : name, NAMES[name] ?? name, svg, name === 'none')).join('')
+
+  const sharpen = () => document.body.style.setProperty('--unit', `${Math.max(1, Math.round(1.6 * devicePixelRatio)) / devicePixelRatio}px`)
+  addEventListener('resize', sharpen)
+  sharpen()
+
+  // On a phone or a low window the scene leaves more room for the options.
+  if (innerHeight < 800 || innerWidth < 600) $('[data-key=size]').value = innerWidth >= 600 && innerWidth < 1200 ? 48 : 72
+  let daruma = createDaruma('#stage', options()), tab = 'JavaScript'
+  window.daruma = () => daruma
+
+  const show = (v) => JSON.stringify(v).replace(/"(\w+)":/g, ' $1: ').replace(/"/g, "'").replace(/}$/, ' }')
+  const attr = (k, v) => (typeof v === 'string' ? ` ${k}="${v}"` : ` ${k}={${show(v)}}`)
+  const TABS = {
+    JavaScript: (o) => `import { createDaruma } from 'daruma-pixel'\n\ncreateDaruma('#daruma'${o.length ? `, { ${o.map(([k, v]) => `${k}: ${show(v)}`).join(', ')} }` : ''})`,
+    React: (o) => `import { Daruma } from 'daruma-pixel/react'\n\n<Daruma${o.map(([k, v]) => (v === true ? ` ${k}` : attr(k, v))).join('')} />`,
+    Svelte: (o) => `<script>\n  import { Daruma } from 'daruma-pixel/svelte'\n<\/script>\n\n<Daruma${o.map(([k, v]) => (v === true ? ` ${k}` : attr(k, v))).join('')} />`,
+    'GitHub README': (o) => 'npx daruma-pixel' + o.map(([k, v]) => {
+      if (k === 'season') return ` --season ${typeof v === 'string' ? v : v.name ?? 'christmas'}` + (v.hat === false ? ' --no-hat' : '') + (v.trees === false ? ' --no-trees' : '') + (v.snow === 0 ? ' --no-snow' : v.snow ? ` --snow ${v.snow}` : '')
+      return k === 'road' ? ' --no-road' : k === 'motion' ? ' --always-move' : ['skin', 'costume', 'size', 'position'].includes(k) ? ` --${k} ${v}` : ''
+    }).join('') + ' -o daruma.svg',
+  }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  function write() {
+    $('#less').hidden = !calm.matches || options().motion === 'always'
+    // The parts only matter while the theme is on.
+    $('#parts').inert = !options().season
+    const now = options(), chosen = Object.entries(now).filter(([key, v]) => JSON.stringify(v) !== JSON.stringify(usual[key]))
+    $('#code').textContent = TABS[tab](chosen)
+    all('#tabs button').forEach((button) => button.setAttribute('aria-pressed', button.textContent === tab))
+  }
+  for (const name of Object.keys(TABS)) $('#tabs').append(Object.assign(document.createElement('button'), { textContent: name, onclick: () => { tab = name; write() } }))
+  for (const name of ['frontflip', 'turn', 'highjump', 'pause', 'roll', 'skid', 'tornado', 'spindash', 'dizzy', 'startle'])
+    $('#moves').append(Object.assign(document.createElement('button'), { textContent: name, onclick: () => daruma.play(name) }))
+  document.addEventListener('input', ({ target }) => {
+    if (target.dataset.key === 'placement') {
+      daruma.destroy()
+      daruma = createDaruma('#stage', options())
+    } else daruma.update(options())
+    write()
+  })
+  for (const button of all('[data-copy]')) button.onclick = async () => {
+    const done = await navigator.clipboard.writeText($('#' + button.dataset.copy).textContent).then(() => true, () => false)
+    if (!done) return getSelection().selectAllChildren($('#' + button.dataset.copy))
+    const icon = button.querySelector('use')
+    icon.setAttribute('href', '#i-check')
+    setTimeout(() => icon.setAttribute('href', '#i-copy'), 1500)
+  }
+  calm.onchange = write
+  write()
+</script>
+</body>
+</html>
