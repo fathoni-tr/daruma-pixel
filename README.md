@@ -4,6 +4,8 @@
 
 <p align="center">Vanilla JS core without dependencies, React and Svelte 5 wrappers, and an animated SVG for your GitHub profile.</p>
 
+<p align="center"><a href="https://daruma-pixel.vercel.app">Try it in the playground</a></p>
+
 ---
 
 ## Install
