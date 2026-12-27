@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "pnpm check && pnpm test && pnpm build:site",
+  "outputDirectory": "site"
+}

@@ -6,6 +6,8 @@ dist
 .DS_Store
 .tmp
 demo/build
+site
+.vercel
 *.pem
 *.key
 *.token
